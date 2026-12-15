@@ -10,6 +10,7 @@ use App\Http\Requests\StorePublicOrderRequest;
 use App\Models\Menu;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -17,11 +18,17 @@ class PublicOrderController extends Controller
 {
     public function index(): View
     {
-        $menus = Menu::query()
-            ->available()
-            ->orderBy('kategori')
-            ->orderBy('nama_menu')
-            ->get();
+        // Cache selektif hanya untuk katalog menu publik dengan TTL 5 menit (auto-hilang).
+        // Data transaksional PO (store, show, status bayar) sengaja tidak di-cache agar selalu real-time.
+        $menus = Cache::remember(
+            Menu::PUBLIC_CATALOG_CACHE_KEY,
+            now()->addMinutes(Menu::PUBLIC_CATALOG_CACHE_TTL_MINUTES),
+            fn () => Menu::query()
+                ->available()
+                ->orderBy('kategori')
+                ->orderBy('nama_menu')
+                ->get(),
+        );
 
         $menusByCategory = $menus->groupBy(
             fn (Menu $menu): string => $menu->kategori->value,

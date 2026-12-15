@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -21,6 +22,10 @@ class Menu extends Model
 {
     /** @use HasFactory<MenuFactory> */
     use HasFactory;
+
+    public const PUBLIC_CATALOG_CACHE_KEY = 'onyam.public.menus';
+
+    public const PUBLIC_CATALOG_CACHE_TTL_MINUTES = 5;
 
     protected $table = 'menus';
 
@@ -66,6 +71,14 @@ class Menu extends Model
     {
         static::saving(function (Menu $menu): void {
             $menu->harga_jual = (int) $menu->harga_dasar + (int) $menu->kode_pembeda;
+        });
+
+        static::saved(function (): void {
+            Cache::forget(self::PUBLIC_CATALOG_CACHE_KEY);
+        });
+
+        static::deleted(function (): void {
+            Cache::forget(self::PUBLIC_CATALOG_CACHE_KEY);
         });
     }
 

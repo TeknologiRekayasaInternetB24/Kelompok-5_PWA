@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -30,6 +31,14 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
+            ->profile()
+            ->multiFactorAuthentication(
+                providers: [
+                    AppAuthentication::make()
+                        ->recoverable(),
+                ],
+                isRequired: (bool) env('ONYAM_MFA_REQUIRED', false),
+            )
             ->brandName(config('onyam.nama_usaha').' Admin')
             ->brandLogo(fn (): View => view('filament.hooks.brand-logo'))
             ->brandLogoHeight('2.25rem')

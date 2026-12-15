@@ -1,0 +1,41 @@
+name: Pengujian Keamanan, Cache, Backup, Restore & Rollback
+
+on:
+  push:
+    branches: [main, staging, teori]
+  pull_request:
+    branches: [main, staging]
+
+jobs:
+  verify-backup-restore-rollback:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, sqlite3, pdo_sqlite, intl, bcmath
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare testing environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+
+      - name: Run full Pest test suite (Hashing, 2FA/MFA, Selective Cache, Backup & Restore)
+        run: php artisan test
+
+      - name: Verify CLI Backup, Restore & Migration Rollback
+        run: |
+          php artisan migrate:fresh --seed --force
+          php artisan onyam:backup --path=storage/app/backups/ci-backup.json
+          php artisan onyam:restore storage/app/backups/ci-backup.json
+          php artisan migrate:rollback --step=1 --force
+          php artisan migrate --force
